@@ -24,8 +24,8 @@ jobs:
       - run: cargo fmt --check
       - run: |
           for script in install.sh tests/installer.sh packaging/linux/*.sh; do sh -n "$script"; done
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
+      - run: cargo clippy --locked --all-features --all-targets -- -D warnings
+      - run: cargo test --locked --all-features
 
   package:
     needs: verify
@@ -163,7 +163,7 @@ jobs:
           fi
 
   bundle:
-    needs: [package, distro]
+    needs: [package, distro, container]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -182,7 +182,11 @@ jobs:
           for f in manifests/*.ebuild; do if [ -f "$f" ]; then bash -n "$f"; fi; done
           jq -e '.architecture.arm64.hash' manifests/website-feed-check.json
           tar czf package-manifests.tar.gz manifests
-          sha256sum package-manifests.tar.gz install.sh install.ps1 >> SHA256SUMS
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[0].version')
+          for arch in amd64 arm64; do
+            gzip -c "$arch.tar" > "website-feed-check-v$version-docker-$arch.tar.gz"
+          done
+          sha256sum package-manifests.tar.gz install.sh install.ps1 website-feed-check-*-docker-*.tar.gz >> SHA256SUMS
       - uses: actions/upload-artifact@v7
         with:
           name: release-bundle
@@ -194,8 +198,65 @@ jobs:
             install.ps1
           if-no-files-found: error
 
+  container:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: amd64 }
+          - { runner: ubuntu-24.04-arm, arch: arm64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and test API
+        run: |
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[0].version')
+          export WFC_API_KEY=$(openssl rand -hex 32)
+          docker compose config -q
+          docker build --build-arg VERSION="$version" --build-arg REVISION="$GITHUB_SHA" -t wfc:tested .
+          sh tests/api.sh wfc:tested
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$version"
+          docker tag wfc:tested "$image"
+          docker save "$image" -o ${{ matrix.arch }}.tar
+      - uses: actions/upload-artifact@v7
+        with:
+          name: container-${{ matrix.arch }}
+          path: ${{ matrix.arch }}.tar
+          retention-days: 3
+
+  registry:
+    needs: [container, bundle]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: container-*
+          merge-multiple: true
+      - name: Publish tested images and multi-platform index
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          version=${GITHUB_REF_NAME#v}
+          for arch in amd64 arm64; do
+            docker load -i "$arch.tar"
+            docker tag "$image:$version" "$image:$version-$arch"
+            docker push "$image:$version-$arch"
+            docker image rm "$image:$version"
+          done
+          tags=(-t "$image:$version" -t "$image:$GITHUB_REF_NAME")
+          if [[ "$version" != *-* ]]; then tags+=(-t "$image:latest"); fi
+          docker buildx imagetools create "${tags[@]}" "$image:$version-amd64" "$image:$version-arm64"
+          docker buildx imagetools inspect "$image:$version" --raw | jq -e '[.manifests[].platform.architecture] | sort == ["amd64","arm64"]'
+
   publish:
-    needs: bundle
+    needs: [bundle, registry]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
     permissions:

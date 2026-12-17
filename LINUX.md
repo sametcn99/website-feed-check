@@ -26,28 +26,28 @@ curl -fsSL https://github.com/sametcn99/website-feed-check/releases/latest/downl
 To run the downloaded file directly, first verify the digest from SHA256SUMS and mark the file executable. If FUSE is unavailable, use extract-and-run mode.
 
 ```sh
-chmod +x website-feed-check-v0.2.0-x86_64.AppImage
-./website-feed-check-v0.2.0-x86_64.AppImage --appimage-extract-and-run --help
+chmod +x website-feed-check-v0.3.0-x86_64.AppImage
+./website-feed-check-v0.3.0-x86_64.AppImage --appimage-extract-and-run --help
 ```
 
 ## Local package files
 
-Examples use v0.2.0 on x86_64. Replace the version and architecture as needed. Files live in the GitHub Release after publication. For a local build use the target/linux directory. Check the downloaded file against SHA256SUMS and verify the release attestation before installing. These are standalone packages. GitHub does not configure a signed package repository on your system.
+Examples use v0.3.0 on x86_64. Replace the version and architecture as needed. Files live in the GitHub Release after publication. For a local build use the target/linux directory. Check the downloaded file against SHA256SUMS and verify the release attestation before installing. These are standalone packages. GitHub does not configure a signed package repository on your system.
 
 | Distribution family | Example |
 | --- | --- |
-| Debian, Ubuntu, Mint, Pop!_OS, Kali, elementary | `sudo apt install ./website-feed-check-v0.2.0-x86_64.deb` |
-| Debian with dpkg | `sudo dpkg -i website-feed-check-v0.2.0-x86_64.deb` |
-| Fedora, RHEL, Rocky, AlmaLinux, CentOS Stream | `sudo dnf install ./website-feed-check-v0.2.0-x86_64.rpm` |
-| RPM systems using yum | `sudo yum localinstall ./website-feed-check-v0.2.0-x86_64.rpm` |
-| openSUSE and SLES | `sudo zypper install ./website-feed-check-v0.2.0-x86_64.rpm` |
-| Arch, Omarchy, CachyOS, EndeavourOS, Manjaro | `sudo pacman -U ./website-feed-check-v0.2.0-x86_64.pkg.tar.zst` |
-| Alpine and other compatible apk systems | `sudo apk add --allow-untrusted ./website-feed-check-v0.2.0-x86_64.apk` |
-| Slackware | `sudo upgradepkg --install-new website-feed-check-0.2.0-x86_64-1.txz` |
-| Snap with snapd | `sudo snap install --dangerous ./website-feed-check-v0.2.0-x86_64.snap` |
-| Flatpak | `flatpak install --user ./website-feed-check-v0.2.0-x86_64.flatpak` |
+| Debian, Ubuntu, Mint, Pop!_OS, Kali, elementary | `sudo apt install ./website-feed-check-v0.3.0-x86_64.deb` |
+| Debian with dpkg | `sudo dpkg -i website-feed-check-v0.3.0-x86_64.deb` |
+| Fedora, RHEL, Rocky, AlmaLinux, CentOS Stream | `sudo dnf install ./website-feed-check-v0.3.0-x86_64.rpm` |
+| RPM systems using yum | `sudo yum localinstall ./website-feed-check-v0.3.0-x86_64.rpm` |
+| openSUSE and SLES | `sudo zypper install ./website-feed-check-v0.3.0-x86_64.rpm` |
+| Arch, Omarchy, CachyOS, EndeavourOS, Manjaro | `sudo pacman -U ./website-feed-check-v0.3.0-x86_64.pkg.tar.zst` |
+| Alpine and other compatible apk systems | `sudo apk add --allow-untrusted ./website-feed-check-v0.3.0-x86_64.apk` |
+| Slackware | `sudo upgradepkg --install-new website-feed-check-0.3.0-x86_64-1.txz` |
+| Snap with snapd | `sudo snap install --dangerous ./website-feed-check-v0.3.0-x86_64.snap` |
+| Flatpak | `flatpak install --user ./website-feed-check-v0.3.0-x86_64.flatpak` |
 
-The release workflow signs each RPM with a per-build key. The matching `.rpm.asc` is the public key, covered by the release checksums and GitHub attestation. Verify the provenance of both downloads first. If you trust this build, import the matching key before installation with `sudo rpm --import website-feed-check-v0.2.0-x86_64.rpm.asc` and verify with `rpm -K website-feed-check-v0.2.0-x86_64.rpm`. Locally built RPMs from build.sh are unsigned unless you also run sign-rpm.sh.
+The release workflow signs each RPM with a per-build key. The matching `.rpm.asc` is the public key, covered by the release checksums and GitHub attestation. Verify the provenance of both downloads first. If you trust this build, import the matching key before installation with `sudo rpm --import website-feed-check-v0.3.0-x86_64.rpm.asc` and verify with `rpm -K website-feed-check-v0.3.0-x86_64.rpm`. Locally built RPMs from build.sh are unsigned unless you also run sign-rpm.sh.
 
 Local APK and Snap installation flags allow packages without registry signatures. Use them only for verified local files. Some RPM and pacman policies require a trusted package signature. If local policy rejects a file, use the user installer instead of changing global verification settings.
 

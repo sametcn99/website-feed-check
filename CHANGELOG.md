@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Add an optional Rust HTTP API with bearer authentication, health checks and bounded concurrent discovery.
+- Publish tested Linux amd64 and arm64 images to GHCR and attach portable Docker archives to releases.
+- Add Docker Compose, a Render Blueprint and deployment instructions for VPS, Coolify and Dokploy.
+
 ## 0.2.0
 
 - Add portable Linux installation, AppImage, Flatpak, Snap, DEB, RPM, APK, pacman and Slackware packages for x64 and ARM64.

@@ -4,3 +4,4 @@
 /manifests
 /*.tar.gz
 /*.zip
+/.env

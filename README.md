@@ -2,6 +2,16 @@
 
 A local Rust CLI and library for discovering RSS, Atom, RDF and JSON Feed subscriptions. Inspired by [CSBuddy’s URL checker](https://csbuddy.dev/bot). Requests go directly to the websites you choose. No web service, account or database is required.
 
+## Self-host the HTTP API
+
+Run the optional Rust API using [the Docker package](https://github.com/users/sametcn99/packages/container/package/website-feed-check) on Linux amd64 or arm64. See the [Docker and API guide](DOCKER.md) for authentication, requests, Compose, VPS, Coolify, Dokploy, Render and upgrades. The CLI runs independently.
+
+```sh
+export WFC_API_KEY=$(openssl rand -hex 32)
+docker run -d --name feed-check -p 127.0.0.1:8080:8080 -e WFC_API_KEY ghcr.io/sametcn99/website-feed-check:0.3.0
+curl -fsS http://127.0.0.1:8080/healthz
+```
+
 ## Linux packages
 
 See [Linux installation](LINUX.md) for the static musl build, AppImage, DEB, RPM, pacman, Alpine APK, Slackware TXZ, Snap, Flatpak and package recipes for Nix, Gentoo, Void, AUR and Homebrew.
@@ -29,7 +39,7 @@ Linux uses static musl on older glibc, musl, NixOS and unrecognized environments
 For offline installation, put SHA256SUMS and the matching archive in a trusted directory. In a checkout with a locally packaged Linux build, for example, run:
 
 ```sh
-WFC_RELEASE_DIR="$PWD/target/packages/0.2.0" sh install.sh
+WFC_RELEASE_DIR="$PWD/target/packages/0.3.0" sh install.sh
 ```
 
 In PowerShell set `$env:WFC_RELEASE_DIR` to the directory containing the Windows ZIP and SHA256SUMS, then run `./install.ps1`. Clear the variable before checking GitHub again.
