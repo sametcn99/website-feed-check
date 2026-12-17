@@ -1,0 +1,23 @@
+EAPI=8
+DESCRIPTION="Discover and inspect RSS, Atom and JSON feeds"
+HOMEPAGE="@REPO@"
+SRC_URI="
+  amd64? ( @X64_URL@ )
+  arm64? ( @ARM_URL@ )
+"
+S="${WORKDIR}"
+LICENSE="Unlicense"
+SLOT="0"
+KEYWORDS="~amd64 ~arm64"
+RESTRICT="strip mirror"
+
+src_install() {
+  dobin website-feed-check
+  dodoc LICENSE README.md
+  insinto /usr/share/bash-completion/completions
+  newins completions/bash website-feed-check
+  insinto /usr/share/zsh/site-functions
+  newins completions/zsh _website-feed-check
+  insinto /usr/share/fish/vendor_completions.d
+  newins completions/fish website-feed-check.fish
+}

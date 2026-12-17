@@ -1,0 +1,225 @@
+name: Check and release
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate release version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(cargo metadata --locked --format-version 1 --no-deps | jq -r '.packages[0].version')
+          test "$GITHUB_REF_NAME" = "v$version"
+          grep -Fx "## $version" CHANGELOG.md
+      - run: cargo package --locked --no-verify
+      - run: cargo fmt --check
+      - run: |
+          for script in install.sh tests/installer.sh packaging/linux/*.sh; do sh -n "$script"; done
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
+  package:
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
+          - { runner: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
+          - { runner: ubuntu-22.04, target: x86_64-unknown-linux-musl }
+          - { runner: ubuntu-22.04-arm, target: aarch64-unknown-linux-musl }
+          - { runner: macos-15-intel, target: x86_64-apple-darwin }
+          - { runner: macos-15, target: aarch64-apple-darwin }
+          - { runner: windows-2022, target: x86_64-pc-windows-msvc }
+          - { runner: windows-11-arm, target: aarch64-pc-windows-msvc }
+    runs-on: ${{ matrix.runner }}
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install musl toolchain
+        if: endsWith(matrix.target, '-musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo test --locked --target ${{ matrix.target }}
+      - run: cargo build --locked --release --target ${{ matrix.target }}
+      - name: Package Unix
+        if: runner.os != 'Windows'
+        run: |
+          binary="target/$TARGET/release/website-feed-check"
+          version=$("$binary" --version | cut -d' ' -f2)
+          test "v$version" = "v$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[0].version')"
+          mkdir completions
+          for shell in bash zsh fish powershell; do "$binary" --completions "$shell" > "completions/$shell"; done
+          cp "$binary" .
+          tar czf "website-feed-check-v$version-$TARGET.tar.gz" website-feed-check README.md LICENSE CHANGELOG.md LINUX.md RELEASING.md output.schema.json examples/check.toml completions
+          mkdir smoke
+          tar -xzf "website-feed-check-v$version-$TARGET.tar.gz" -C smoke
+          test "$(smoke/website-feed-check --version)" = "website-feed-check $version"
+      - name: Build static Linux packages
+        if: endsWith(matrix.target, '-linux-musl')
+        run: |
+          sudo apt-get install -y squashfs-tools flatpak ostree rpm gnupg
+          sh packaging/linux/tools.sh "$RUNNER_TEMP/linux-tools"
+          sh packaging/linux/build.sh "$RUNNER_TEMP/linux-tools"
+          sh packaging/linux/sign-rpm.sh target/linux/*.rpm
+          cp target/linux/* .
+          sha256sum *.AppImage > target/linux/SHA256SUMS
+          if [[ $(./website-feed-check --version) != *-* ]]; then
+            WFC_INSTALL_DIR="$RUNNER_TEMP/bin" WFC_RELEASE_DIR="$PWD/target/linux" WFC_FORMAT=appimage sh install.sh
+            "$RUNNER_TEMP/bin/website-feed-check.AppImage" --appimage-extract-and-run --version
+          fi
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Copy-Item "target/$env:TARGET/release/website-feed-check.exe" .
+          $version = (.\website-feed-check.exe --version).Split(" ")[1]
+          if ($LASTEXITCODE -ne 0) { throw "Version check failed" }
+          $manifest = (cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          if ($version -ne $manifest) { throw "Version mismatch" }
+          mkdir completions
+          foreach ($shell in 'bash','zsh','fish','powershell') {
+            ./website-feed-check.exe --completions $shell | Set-Content "completions/$shell" -Encoding utf8
+            if ($LASTEXITCODE -ne 0) { throw "Completion generation failed" }
+          }
+          $archive = "website-feed-check-v$version-$env:TARGET.zip"
+          Compress-Archive -Path website-feed-check.exe,README.md,LICENSE,CHANGELOG.md,RELEASING.md,output.schema.json,examples/check.toml,completions -DestinationPath $archive
+          Expand-Archive $archive smoke
+          if ((./smoke/website-feed-check.exe --version) -ne "website-feed-check $version") { throw "Archive check failed" }
+      - name: Exercise Unix installer
+        if: runner.os != 'Windows'
+        run: |
+          version=$(cargo metadata --locked --format-version 1 --no-deps | jq -r '.packages[0].version')
+          if [[ "$version" != *-* ]]; then
+            sh tests/installer.sh "website-feed-check-v$version-$TARGET.tar.gz" "$version"
+          fi
+      - name: Exercise Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = (cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          if ($version -notlike '*-*') {
+            ./tests/installer.ps1 "website-feed-check-v$version-$env:TARGET.zip" $version
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            website-feed-check-*.tar.gz
+            website-feed-check-*.zip
+            website-feed-check-*.bin
+            website-feed-check-*.deb
+            website-feed-check-*.rpm
+            website-feed-check-*.rpm.asc
+            website-feed-check-*.apk
+            website-feed-check-*.pkg.tar.zst
+            website-feed-check-*.txz
+            website-feed-check-*.snap
+            website-feed-check-*.flatpak
+            website-feed-check-*.AppImage
+          if-no-files-found: error
+
+  distro:
+    needs: package
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: 'debian:stable-slim', kind: deb }
+          - { image: 'ubuntu:24.04', kind: deb }
+          - { image: 'fedora:latest', kind: rpm }
+          - { image: 'rockylinux:9-minimal', kind: rpm }
+          - { image: 'opensuse/tumbleweed:latest', kind: rpm }
+          - { image: 'alpine:latest', kind: apk }
+          - { image: 'archlinux:base', kind: pkg.tar.zst }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: x86_64-unknown-linux-musl
+          path: target/linux
+      - name: Test native package and standalone installation
+        run: |
+          sh packaging/linux/test-distro.sh "${{ matrix.image }}" "${{ matrix.kind }}"
+          version=$(cargo metadata --locked --format-version 1 --no-deps | jq -r '.packages[0].version')
+          if [[ "$version" != *-* ]]; then
+            cp install.sh target/linux/
+            (cd target/linux && sha256sum website-feed-check-* > SHA256SUMS)
+            docker run --rm --network none -v "$PWD/target/linux:/release:ro" -e WFC_INSTALL_DIR=/tmp/bin -e WFC_RELEASE_DIR=/release -e WFC_FORMAT=static --entrypoint /bin/sh "${{ matrix.image }}" -ec 'sh /release/install.sh; /tmp/bin/website-feed-check --version'
+          fi
+
+  bundle:
+    needs: [package, distro]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - name: Generate package manifests
+        run: |
+          files=(website-feed-check-*)
+          test "${#files[@]}" = 28
+          sha256sum "${files[@]}" > SHA256SUMS
+          cargo run --locked --example distribution
+          ruby -c manifests/website-feed-check.rb
+          bash -n manifests/PKGBUILD
+          bash -n manifests/template
+          for f in manifests/*.ebuild; do if [ -f "$f" ]; then bash -n "$f"; fi; done
+          jq -e '.architecture.arm64.hash' manifests/website-feed-check.json
+          tar czf package-manifests.tar.gz manifests
+          sha256sum package-manifests.tar.gz install.sh install.ps1 >> SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-bundle
+          path: |
+            website-feed-check-*
+            package-manifests.tar.gz
+            SHA256SUMS
+            install.sh
+            install.ps1
+          if-no-files-found: error
+
+  publish:
+    needs: bundle
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-bundle
+      - run: sha256sum -c SHA256SUMS
+      - uses: actions/attest@v4
+        with:
+          subject-path: |
+            website-feed-check-*
+            package-manifests.tar.gz
+            SHA256SUMS
+            install.sh
+            install.ps1
+      - name: Publish verified archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${flags[@]}" website-feed-check-* package-manifests.tar.gz SHA256SUMS install.sh install.ps1

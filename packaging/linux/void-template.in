@@ -1,0 +1,22 @@
+# Template file for 'website-feed-check'
+pkgname=website-feed-check
+version=@VERSION@
+revision=1
+archs="x86_64 x86_64-musl aarch64 aarch64-musl"
+create_wrksrc=yes
+nostrip=yes
+short_desc="Discover and inspect RSS, Atom and JSON feeds"
+maintainer="sametcn99 <sametcn99@users.noreply.github.com>"
+license="Unlicense"
+homepage="@REPO@"
+case "$XBPS_TARGET_MACHINE" in
+  x86_64*) distfiles="@X64_URL@"; checksum="@X64_SHA@" ;;
+  aarch64*) distfiles="@ARM_URL@"; checksum="@ARM_SHA@" ;;
+esac
+do_install() {
+  vbin website-feed-check
+  vlicense LICENSE
+  vcompletion completions/bash bash website-feed-check
+  vcompletion completions/zsh zsh website-feed-check
+  vcompletion completions/fish fish website-feed-check
+}

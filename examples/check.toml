@@ -1,0 +1,8 @@
+mode = "normal"
+include_external = false
+health = true
+strict = false
+entries = 3
+timeout = 7
+retries = 1
+# max_requests = 14

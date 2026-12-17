@@ -1,0 +1,19 @@
+name: website-feed-check
+arch: "${ARCH}"
+platform: linux
+version: "${VERSION}"
+release: "1"
+maintainer: sametcn99 <sametcn99@users.noreply.github.com>
+homepage: https://github.com/sametcn99/website-feed-check
+description: Local RSS, Atom and JSON Feed discovery and health checks
+license: Unlicense
+section: net
+priority: optional
+contents:
+  - src: root/usr/bin/website-feed-check
+    dst: /usr/bin/website-feed-check
+    file_info:
+      mode: 0755
+  - src: root/usr/share/
+    dst: /usr/share/
+    type: tree

@@ -1,0 +1,34 @@
+{ pkgs ? import <nixpkgs> {} }:
+let
+  inherit (pkgs) lib;
+  assets = {
+    x86_64-linux = { url = "@X64_URL@"; sha256 = "@X64_SHA@"; };
+    aarch64-linux = { url = "@ARM_URL@"; sha256 = "@ARM_SHA@"; };
+  };
+in pkgs.stdenvNoCC.mkDerivation {
+  pname = "website-feed-check";
+  version = "@VERSION@";
+  src = pkgs.fetchurl assets.${pkgs.stdenv.hostPlatform.system};
+  sourceRoot = ".";
+  dontConfigure = true;
+  dontBuild = true;
+  dontStrip = true;
+  installPhase = ''
+    install -Dm755 website-feed-check "$out/bin/website-feed-check"
+    install -Dm644 LICENSE "$out/share/licenses/website-feed-check/LICENSE"
+    install -Dm644 completions/bash "$out/share/bash-completion/completions/website-feed-check"
+    install -Dm644 completions/zsh "$out/share/zsh/site-functions/_website-feed-check"
+    install -Dm644 completions/fish "$out/share/fish/vendor_completions.d/website-feed-check.fish"
+  '';
+  doInstallCheck = true;
+  installCheckPhase = ''
+    "$out/bin/website-feed-check" --version
+  '';
+  meta = {
+    description = "Discover RSS, Atom and JSON feeds";
+    homepage = "@REPO@";
+    license = lib.licenses.unlicense;
+    platforms = builtins.attrNames assets;
+    mainProgram = "website-feed-check";
+  };
+}

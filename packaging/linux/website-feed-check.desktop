@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Website Feed Check
+Comment=Discover RSS, Atom and JSON feeds from a terminal
+Exec=website-feed-check %u
+Icon=website-feed-check
+Terminal=true
+NoDisplay=true
+Categories=Network;Utility;

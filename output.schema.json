@@ -1,0 +1,335 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "website-feed-check output v1",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/outcome"
+    },
+    {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/outcome"
+      }
+    }
+  ],
+  "$defs": {
+    "detail": {
+      "type": "object",
+      "required": [
+        "code"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "invalid_url",
+            "config",
+            "http",
+            "transport",
+            "timeout",
+            "limit",
+            "redirect",
+            "external",
+            "blocked",
+            "robots",
+            "size",
+            "encoding",
+            "invalid_feed",
+            "usage"
+          ]
+        },
+        "status": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "error",
+        "detail"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "error": {
+          "type": "string"
+        },
+        "detail": {
+          "$ref": "#/$defs/detail"
+        },
+        "input": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "health": {
+      "type": "object",
+      "required": [
+        "latest",
+        "oldest",
+        "average_interval_seconds",
+        "missing_dates",
+        "future_dates",
+        "missing_links",
+        "duplicates",
+        "language",
+        "content",
+        "podcast",
+        "explicit",
+        "warnings"
+      ],
+      "properties": {
+        "latest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "oldest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "average_interval_seconds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "missing_dates": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "future_dates": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missing_links": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duplicates": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "language": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "content": {
+          "enum": [
+            "unknown",
+            "content",
+            "summary",
+            "mixed"
+          ]
+        },
+        "podcast": {
+          "type": "boolean"
+        },
+        "explicit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": [
+        "title",
+        "url",
+        "date"
+      ],
+      "properties": {
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "feed": {
+      "type": "object",
+      "required": [
+        "url",
+        "source",
+        "status",
+        "format",
+        "title",
+        "entries",
+        "reason",
+        "error",
+        "health",
+        "preview"
+      ],
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "verified",
+            "invalid",
+            "blocked",
+            "skipped",
+            "unavailable",
+            "unhealthy"
+          ]
+        },
+        "format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entries": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/detail"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "health": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/health"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preview": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entry"
+          }
+        }
+      }
+    },
+    "report": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "url",
+        "checked",
+        "requests",
+        "partial",
+        "feeds",
+        "warnings",
+        "attempts"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "url": {
+          "type": "string"
+        },
+        "checked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "requests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "feeds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/feed"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "outcome": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/report"
+        },
+        {
+          "$ref": "#/$defs/failure"
+        }
+      ]
+    }
+  }
+}
